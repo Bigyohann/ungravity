@@ -59,6 +59,12 @@ const editingProfile = ref<ProfileInfo | null>(null);
 const editColor = ref("#6366f1");
 const editEmoji = ref("🚀");
 const editDesc = ref("");
+const editEmail = ref("");
+
+// Clone & Delete modals (native window.confirm/prompt are blocked in Tauri WKWebView)
+const cloningProfile = ref<string | null>(null);
+const cloneTarget = ref("");
+const deletingProfile = ref<string | null>(null);
 
 // Sync state
 const syncSource = ref("");
@@ -116,6 +122,7 @@ function openEdit(p: ProfileInfo) {
   editColor.value = p.metadata.color;
   editEmoji.value = p.metadata.emoji;
   editDesc.value = p.metadata.description ?? "";
+  editEmail.value = p.metadata.email ?? "";
 }
 
 async function saveEdit() {
@@ -124,20 +131,34 @@ async function saveEdit() {
     color: editColor.value,
     emoji: editEmoji.value,
     description: editDesc.value,
+    email: editEmail.value,
   });
   notify(`Updated '${editingProfile.value.metadata.name}'`);
   editingProfile.value = null;
 }
 
-async function handleClone(name: string) {
-  const target = window.prompt(`Clone '${name}' as:`, `${name}-copy`);
-  if (!target) return;
-  await cloneProfile(name, target.trim());
-  notify(`Cloned '${name}' -> '${target.trim()}'`);
+function handleClone(name: string) {
+  cloningProfile.value = name;
+  cloneTarget.value = `${name}-copy`;
 }
 
-async function handleDelete(name: string) {
-  if (!window.confirm(`Delete profile '${name}' permanently?`)) return;
+async function confirmClone() {
+  if (!cloningProfile.value || !cloneTarget.value.trim()) return;
+  const src = cloningProfile.value;
+  const dst = cloneTarget.value.trim();
+  cloningProfile.value = null;
+  await cloneProfile(src, dst);
+  notify(`Cloned '${src}' -> '${dst}'`);
+}
+
+function handleDelete(name: string) {
+  deletingProfile.value = name;
+}
+
+async function confirmDelete() {
+  if (!deletingProfile.value) return;
+  const name = deletingProfile.value;
+  deletingProfile.value = null;
   await deleteProfile(name);
   notify(`Deleted '${name}'`);
 }
@@ -456,6 +477,15 @@ onMounted(async () => {
                 </div>
               </div>
               <div>
+                <label class="text-xs text-zinc-400">Account / Email</label>
+                <input
+                  v-model="editEmail"
+                  type="text"
+                  placeholder="Auto-detected or custom..."
+                  class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
                 <label class="text-xs text-zinc-400">Description</label>
                 <input
                   v-model="editDesc"
@@ -477,6 +507,67 @@ onMounted(async () => {
                 class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
               >
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clone Modal -->
+        <div
+          v-if="cloningProfile"
+          class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+        >
+          <div class="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900 p-5 space-y-4">
+            <h3 class="text-base font-semibold">Clone '{{ cloningProfile }}'</h3>
+            <div>
+              <label class="text-xs text-zinc-400">New profile name</label>
+              <input
+                v-model="cloneTarget"
+                type="text"
+                @keyup.enter="confirmClone"
+                class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button
+                @click="cloningProfile = null"
+                class="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                @click="confirmClone"
+                :disabled="!cloneTarget.trim()"
+                class="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
+              >
+                Clone
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div
+          v-if="deletingProfile"
+          class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+        >
+          <div class="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900 p-5 space-y-4">
+            <h3 class="text-base font-semibold text-red-400">Delete '{{ deletingProfile }}'?</h3>
+            <p class="text-xs text-zinc-400">
+              This will permanently remove the profile directory, its isolated keychain, and its OS shortcut.
+            </p>
+            <div class="flex justify-end gap-2">
+              <button
+                @click="deletingProfile = null"
+                class="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                @click="confirmDelete"
+                class="rounded-lg bg-red-600 hover:bg-red-500 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
+              >
+                Delete
               </button>
             </div>
           </div>

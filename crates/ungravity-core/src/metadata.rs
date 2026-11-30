@@ -99,9 +99,25 @@ pub fn touch_last_used(name: &str, profile_path: &Path) -> Result<()> {
     save_metadata(profile_path, &meta)
 }
 
-/// Best-effort detection of the logged-in account email inside Antigravity's `state.vscdb` or `storage.json`.
+/// Best-effort detection of the logged-in account email inside Antigravity's
+/// `app_storage.json` (`agy.onboarding.lastLoginUsername`), `state.vscdb`, or `storage.json`.
 pub fn detect_account_email(profile_path: &Path) -> Option<String> {
     let user_data = paths::user_data_dir(profile_path);
+
+    let app_storage = user_data.join("app_storage.json");
+    if let Ok(raw) = fs::read_to_string(&app_storage) {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Some(username) = val
+                .get("agy.onboarding.lastLoginUsername")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                return Some(username.to_string());
+            }
+        }
+    }
+
     let state_db = user_data.join("User").join("globalStorage").join("state.vscdb");
 
     if state_db.exists() {
