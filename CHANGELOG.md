@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/Bigyohann/ungravity/compare/v0.2.1...v0.2.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **app,ci:** detect app_storage.json account, add Vue delete/clone modals, and pass empty signing password ([d2c01ef](https://github.com/Bigyohann/ungravity/commit/d2c01ef759c482aa4997f985f5b71d95d56c4245))
+* **ci:** bundle only .deb on Linux to avoid rpm/gstreamer hash mismatch ([e3dfd4a](https://github.com/Bigyohann/ungravity/commit/e3dfd4ad67cea2461f34842db2046e9ab94f0798))
+
 ## [0.2.1](https://github.com/Bigyohann/ungravity/compare/v0.2.0...v0.2.1) (2026-11-30)
 
 
