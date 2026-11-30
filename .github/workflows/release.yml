@@ -92,13 +92,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: Compress-Archive -Path target/${{ matrix.target }}/release/ungravity.exe -DestinationPath ungravity-${{ matrix.target }}.zip -Force
-      - name: Build Tauri app
+      - name: Build Tauri app (Linux .deb)
+        if: runner.os == 'Linux'
         working-directory: crates/ungravity-app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-          NO_STRIP: true
-          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: pnpm install --frozen-lockfile && pnpm tauri build --target ${{ matrix.target }} --bundles deb
+      - name: Build Tauri app
+        if: runner.os != 'Linux'
+        working-directory: crates/ungravity-app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: pnpm install --frozen-lockfile && pnpm tauri build --target ${{ matrix.target }}
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
