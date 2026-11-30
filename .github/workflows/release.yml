@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
 
 jobs:
   test:
@@ -15,6 +20,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v4
         with:
@@ -36,7 +43,7 @@ jobs:
         run: pnpm install --frozen-lockfile && pnpm build
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ inputs.tag_name != '' || startsWith(github.ref, 'refs/tags/v') }}
     needs: test
     permissions:
       contents: write
@@ -55,6 +62,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -88,6 +97,7 @@ jobs:
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
           files: |
             ungravity-${{ matrix.target }}.tar.gz
             ungravity-${{ matrix.target }}.zip
