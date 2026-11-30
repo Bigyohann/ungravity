@@ -40,6 +40,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -53,7 +54,7 @@
       "endpoints": [
         "https://github.com/Bigyohann/ungravity/releases/latest/download/latest.json"
       ],
-      "pubkey": ""
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIwMjgyREU2QUIxOEM4MTkKUldRWnlCaXI1aTBvc0RFVUozcVRHSDFCbDVrazhvN1draERjZW5DcXBwbG1yRlNCOXl0VjNqVjYK"
     }
   }
 }
