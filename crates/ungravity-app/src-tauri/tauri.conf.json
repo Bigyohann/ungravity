@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ungravity",
+  "version": "0.1.0",
+  "identifier": "com.bigyohann.ungravity",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "popover",
+        "title": "Ungravity",
+        "url": "/?view=popover",
+        "width": 390,
+        "height": 520,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
+      },
+      {
+        "label": "dashboard",
+        "title": "Ungravity Dashboard",
+        "url": "/?view=dashboard",
+        "width": 980,
+        "height": 680,
+        "minWidth": 780,
+        "minHeight": 540,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.icns",
+      "icons/icon.png"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/Bigyohann/ungravity/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
+  }
+}

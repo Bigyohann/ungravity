@@ -1,0 +1,8 @@
+/target
+node_modules
+dist
+.DS_Store
+*.log
+.env
+crates/ungravity-app/src-tauri/target
+crates/ungravity-app/dist

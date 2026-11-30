@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Default capabilities for Ungravity","local":true,"windows":["popover","dashboard"],"permissions":["core:default","core:window:allow-hide","core:window:allow-show","core:window:allow-set-focus","global-shortcut:default","positioner:default","updater:default"]}}
