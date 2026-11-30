@@ -93,6 +93,7 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
     let app = find_antigravity_app().ok_or(UngravityError::AppNotFound)?;
     let data_dir = paths::user_data_dir(&profile_path);
     let ext_dir = paths::extensions_dir(&profile_path);
+    let enriched_path = build_enriched_path();
 
     let _ = metadata::touch_last_used(profile_name, &profile_path);
 
@@ -110,6 +111,7 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
             let mut c = Command::new(&bin);
             c.env("HOME", &profile_path)
                 .env("TMPDIR", &tmp_dir)
+                .env("PATH", &enriched_path)
                 .arg("--new-window")
                 .arg(format!("--user-data-dir={}", data_dir.display()))
                 .arg(format!("--extensions-dir={}", ext_dir.display()))
@@ -122,6 +124,8 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
                 .arg(format!("HOME={}", profile_path.display()))
                 .arg("--env")
                 .arg(format!("TMPDIR={}", tmp_dir.display()))
+                .arg("--env")
+                .arg(format!("PATH={}", enriched_path.to_string_lossy()))
                 .arg(&effective_app)
                 .arg("--args")
                 .arg("--new-window")
@@ -141,6 +145,7 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
     {
         Command::new(&app)
             .env("HOME", &profile_path)
+            .env("PATH", &enriched_path)
             .env("XDG_CONFIG_HOME", profile_path.join(".config"))
             .env("XDG_CACHE_HOME", profile_path.join(".cache"))
             .env("XDG_DATA_HOME", profile_path.join(".local").join("share"))
@@ -192,6 +197,7 @@ pub fn launch_cli(profile_name: &str, extra_args: &[String]) -> Result<i32> {
 
     let status = Command::new(agy)
         .env("HOME", &profile_path)
+        .env("PATH", build_enriched_path())
         .args(extra_args)
         .status()?;
 
@@ -263,4 +269,37 @@ fn share_dev_dotfiles(profile_path: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Builds a PATH string that preserves user/Homebrew binary directories (like `codegraph` and `rtk`)
+/// even when launched from a GUI app bundle or with an overridden `HOME`.
+fn build_enriched_path() -> std::ffi::OsString {
+    let real_home = paths::home_dir();
+    let mut dirs_list: Vec<PathBuf> = vec![
+        real_home.join(".local").join("bin"),
+        real_home.join(".cargo").join("bin"),
+        real_home.join(".bun").join("bin"),
+    ];
+
+    #[cfg(target_os = "macos")]
+    {
+        dirs_list.push(PathBuf::from("/opt/homebrew/bin"));
+        dirs_list.push(PathBuf::from("/opt/homebrew/sbin"));
+        dirs_list.push(PathBuf::from("/usr/local/bin"));
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        dirs_list.push(PathBuf::from("/usr/local/bin"));
+    }
+
+    if let Some(existing) = std::env::var_os("PATH") {
+        for p in std::env::split_paths(&existing) {
+            if !dirs_list.contains(&p) {
+                dirs_list.push(p);
+            }
+        }
+    }
+
+    std::env::join_paths(dirs_list).unwrap_or_else(|_| std::env::var_os("PATH").unwrap_or_default())
 }

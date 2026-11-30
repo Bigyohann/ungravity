@@ -244,12 +244,13 @@ pub fn update_metadata(name: &str, opts: UpdateMetadataOptions) -> Result<Profil
     get_profile(name)
 }
 
-/// Ensures standard directories, GEMINI.md symlink, and isolated keychain exist.
+/// Ensures standard directories, GEMINI.md/MCP symlinks, binary PATH symlinks, and isolated keychain exist.
 pub fn create_profile_layout(profile_path: &Path) -> Result<()> {
     fs::create_dir_all(profile_path)?;
     fs::create_dir_all(paths::extensions_dir(profile_path))?;
 
-    link_gemini_md(profile_path)?;
+    link_gemini_and_mcp(profile_path)?;
+    link_local_bins(profile_path)?;
 
     if cfg!(target_os = "macos") {
         fs::create_dir_all(profile_path.join("Library").join("Application Support"))?;
@@ -271,7 +272,8 @@ pub fn create_auth_only_layout(profile_path: &Path) -> Result<()> {
     fs::create_dir_all(profile_path)?;
     fs::write(profile_path.join(".auth-only"), b"")?;
 
-    link_gemini_md(profile_path)?;
+    link_gemini_and_mcp(profile_path)?;
+    link_local_bins(profile_path)?;
 
     let data_dir = paths::user_data_dir(profile_path);
     let user_dir = data_dir.join("User");
@@ -309,11 +311,45 @@ pub fn create_auth_only_layout(profile_path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn link_gemini_md(profile_path: &Path) -> Result<()> {
-    let default_gemini = paths::home_dir().join(".gemini").join("GEMINI.md");
-    let target_gemini = profile_path.join(".gemini").join("GEMINI.md");
-    if default_gemini.exists() && !target_gemini.exists() {
-        fs_utils::create_symlink(&default_gemini, &target_gemini)?;
+fn link_gemini_and_mcp(profile_path: &Path) -> Result<()> {
+    let real_home = paths::home_dir();
+    if real_home == profile_path {
+        return Ok(());
+    }
+
+    let shared_gemini_paths = [
+        ".gemini/GEMINI.md",
+        ".gemini/extensions",
+        ".gemini/config/mcp_config.json",
+        ".gemini/antigravity/mcp_config.json",
+        ".gemini/antigravity/mcp",
+        ".gemini/antigravity-ide/mcp_config.json",
+        ".gemini/antigravity-ide/mcp",
+        ".gemini/antigravity-cli/mcp",
+    ];
+
+    for rel in shared_gemini_paths {
+        let src = real_home.join(rel);
+        let dst = profile_path.join(rel);
+        if src.exists() && dst.symlink_metadata().is_err() {
+            let _ = fs_utils::create_symlink(&src, &dst);
+        }
+    }
+    Ok(())
+}
+
+fn link_local_bins(profile_path: &Path) -> Result<()> {
+    let real_home = paths::home_dir();
+    if real_home == profile_path {
+        return Ok(());
+    }
+
+    for rel in [".local/bin", ".cargo/bin", ".bun/bin"] {
+        let src = real_home.join(rel);
+        let dst = profile_path.join(rel);
+        if src.is_dir() && dst.symlink_metadata().is_err() {
+            let _ = fs_utils::create_symlink(&src, &dst);
+        }
     }
     Ok(())
 }
