@@ -80,6 +80,11 @@ pub fn run() {
             commands::open_dashboard,
             commands::hide_popover,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running ungravity-app");
+        .build(tauri::generate_context!())
+        .expect("error while building ungravity-app")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Reopen { .. } = event {
+                tray::toggle_popover(app_handle);
+            }
+        });
 }

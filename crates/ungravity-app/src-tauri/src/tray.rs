@@ -96,6 +96,27 @@ pub fn toggle_popover(app: &AppHandle) {
         return;
     };
 
+    #[cfg(target_os = "macos")]
+    {
+        use tauri_nspanel::ManagerExt;
+        if let Ok(panel) = app.get_webview_panel("popover") {
+            if panel.is_visible() {
+                panel.hide();
+                return;
+            }
+            if let Ok(mut guard) = last_blur_hide().lock() {
+                if let Some(ts) = guard.take() {
+                    if ts.elapsed() < Duration::from_millis(250) {
+                        return;
+                    }
+                }
+            }
+            let _ = popover.move_window(Position::TrayCenter);
+            panel.show_and_make_key();
+            return;
+        }
+    }
+
     if popover.is_visible().unwrap_or(false) {
         let _ = popover.hide();
         return;
@@ -112,14 +133,6 @@ pub fn toggle_popover(app: &AppHandle) {
     }
 
     let _ = popover.move_window(Position::TrayCenter);
-    #[cfg(target_os = "macos")]
-    {
-        use tauri_nspanel::ManagerExt;
-        if let Ok(panel) = app.get_webview_panel("popover") {
-            panel.show_and_make_key();
-            return;
-        }
-    }
     let _ = popover.show();
     let _ = popover.set_focus();
 }
