@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/Bigyohann/ungravity/compare/v0.2.2...v0.2.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **app:** harden popover toggle, profile home resolution, and async loading ([2ac0fb3](https://github.com/Bigyohann/ungravity/commit/2ac0fb36e0c4016ec278d431233b3a47478cfdf8))
+
 ## [0.2.2](https://github.com/Bigyohann/ungravity/compare/v0.2.1...v0.2.2) (2026-11-30)
 
 
