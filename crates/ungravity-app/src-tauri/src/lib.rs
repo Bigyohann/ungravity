@@ -44,10 +44,14 @@ pub fn run() {
                 let mut prev: HashMap<String, u32> = HashMap::new();
                 loop {
                     tokio::time::sleep(Duration::from_millis(2500)).await;
-                    let current: HashMap<String, u32> = ungravity_core::process::running_profiles()
-                        .into_iter()
-                        .map(|(k, v)| (k, v.pid))
-                        .collect();
+                    let current = tauri::async_runtime::spawn_blocking(|| {
+                        ungravity_core::process::running_profiles()
+                            .into_iter()
+                            .map(|(k, v)| (k, v.pid))
+                            .collect::<HashMap<String, u32>>()
+                    })
+                    .await
+                    .unwrap_or_default();
                     if current != prev {
                         prev = current;
                         let _ = handle.emit("profiles-updated", ());

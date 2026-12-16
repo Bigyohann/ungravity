@@ -14,9 +14,19 @@ fn map_err(err: ungravity_core::UngravityError) -> String {
     err.to_string()
 }
 
+async fn run_blocking<F, T>(f: F) -> Result<T, String>
+where
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+    T: Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("background task failed: {e}"))?
+}
+
 #[tauri::command]
-pub fn list_profiles() -> Result<Vec<ProfileInfo>, String> {
-    profile::list_profiles().map_err(map_err)
+pub async fn list_profiles() -> Result<Vec<ProfileInfo>, String> {
+    run_blocking(|| profile::list_profiles().map_err(map_err)).await
 }
 
 #[derive(Debug, Deserialize)]
@@ -31,90 +41,99 @@ pub struct CreateProfilePayload {
 }
 
 #[tauri::command]
-pub fn create_profile(payload: CreateProfilePayload) -> Result<ProfileInfo, String> {
-    profile::create_profile(
-        &payload.name,
-        CreateProfileOptions {
-            auth_only: payload.auth_only,
-            from_template: payload.from_template,
-            color: payload.color,
-            emoji: payload.emoji,
-            description: payload.description,
-            create_shortcut: true,
-        },
-    )
-    .map_err(map_err)
+pub async fn create_profile(payload: CreateProfilePayload) -> Result<ProfileInfo, String> {
+    run_blocking(move || {
+        profile::create_profile(
+            &payload.name,
+            CreateProfileOptions {
+                auth_only: payload.auth_only,
+                from_template: payload.from_template,
+                color: payload.color,
+                emoji: payload.emoji,
+                description: payload.description,
+                create_shortcut: true,
+            },
+        )
+        .map_err(map_err)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_profile(name: String) -> Result<(), String> {
-    profile::delete_profile(&name).map_err(map_err)
+pub async fn delete_profile(name: String) -> Result<(), String> {
+    run_blocking(move || profile::delete_profile(&name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn rename_profile(old_name: String, new_name: String) -> Result<ProfileInfo, String> {
-    profile::rename_profile(&old_name, &new_name).map_err(map_err)
+pub async fn rename_profile(old_name: String, new_name: String) -> Result<ProfileInfo, String> {
+    run_blocking(move || profile::rename_profile(&old_name, &new_name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn clone_profile(source: String, target: String) -> Result<ProfileInfo, String> {
-    profile::clone_profile(&source, &target).map_err(map_err)
+pub async fn clone_profile(source: String, target: String) -> Result<ProfileInfo, String> {
+    run_blocking(move || profile::clone_profile(&source, &target).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn update_metadata(name: String, options: UpdateMetadataOptions) -> Result<ProfileInfo, String> {
-    profile::update_metadata(&name, options).map_err(map_err)
+pub async fn update_metadata(
+    name: String,
+    options: UpdateMetadataOptions,
+) -> Result<ProfileInfo, String> {
+    run_blocking(move || profile::update_metadata(&name, options).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn launch_ide(name: String) -> Result<(), String> {
-    launcher::launch_ide(&name, &[]).map_err(map_err)
+pub async fn launch_ide(name: String) -> Result<(), String> {
+    run_blocking(move || launcher::launch_ide(&name, &[]).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn open_in_terminal(name: String) -> Result<(), String> {
-    launcher::open_in_terminal(&name).map_err(map_err)
+pub async fn open_in_terminal(name: String) -> Result<(), String> {
+    run_blocking(move || launcher::open_in_terminal(&name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn stop_profile(name: String) -> Result<usize, String> {
-    process::stop_profile(&name).map_err(map_err)
+pub async fn stop_profile(name: String) -> Result<usize, String> {
+    run_blocking(move || process::stop_profile(&name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn sync_profiles(
+pub async fn sync_profiles(
     source: String,
     target: String,
     options: SyncOptions,
 ) -> Result<SyncReport, String> {
-    sync::sync_profiles(&source, &target, options).map_err(map_err)
+    run_blocking(move || sync::sync_profiles(&source, &target, options).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn list_templates() -> Result<Vec<TemplateInfo>, String> {
-    template::list_templates().map_err(map_err)
+pub async fn list_templates() -> Result<Vec<TemplateInfo>, String> {
+    run_blocking(|| template::list_templates().map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn save_template(profile: String, name: String) -> Result<TemplateInfo, String> {
-    template::save_template(&profile, &name).map_err(map_err)
+pub async fn save_template(profile: String, name: String) -> Result<TemplateInfo, String> {
+    run_blocking(move || template::save_template(&profile, &name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn delete_template(name: String) -> Result<(), String> {
-    template::delete_template(&name).map_err(map_err)
+pub async fn delete_template(name: String) -> Result<(), String> {
+    run_blocking(move || template::delete_template(&name).map_err(map_err)).await
 }
 
 #[tauri::command]
-pub fn rebuild_shortcut(name: String) -> Result<String, String> {
-    shortcut::create_shortcut(&name)
-        .map(|p| p.display().to_string())
-        .map_err(map_err)
+pub async fn rebuild_shortcut(name: String) -> Result<String, String> {
+    run_blocking(move || {
+        shortcut::create_shortcut(&name)
+            .map(|p| p.display().to_string())
+            .map_err(map_err)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn run_doctor() -> Vec<DoctorCheck> {
-    doctor::run_doctor()
+pub async fn run_doctor() -> Result<Vec<DoctorCheck>, String> {
+    run_blocking(|| Ok(doctor::run_doctor())).await
 }
 
 #[tauri::command]

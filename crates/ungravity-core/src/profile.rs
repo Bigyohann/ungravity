@@ -1,5 +1,8 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -62,7 +65,7 @@ pub fn list_profiles() -> Result<Vec<ProfileInfo>> {
         }
 
         let meta = metadata::load_metadata(&name, &path);
-        let size_bytes = fs_utils::dir_size_bytes(&path);
+        let size_bytes = cached_dir_size(&path);
         let running = running_map.get(&name).cloned();
 
         profiles.push(ProfileInfo {
@@ -86,7 +89,7 @@ pub fn get_profile(name: &str) -> Result<ProfileInfo> {
     }
 
     let meta = metadata::load_metadata(name, &path);
-    let size_bytes = fs_utils::dir_size_bytes(&path);
+    let size_bytes = cached_dir_size(&path);
     let running = process::running_profiles().get(name).cloned();
 
     Ok(ProfileInfo {
@@ -309,6 +312,23 @@ pub fn create_auth_only_layout(profile_path: &Path) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn cached_dir_size(path: &Path) -> u64 {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (Instant, u64)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some((ts, size)) = guard.get(path) {
+            if ts.elapsed() < Duration::from_secs(30) {
+                return *size;
+            }
+        }
+    }
+    let size = fs_utils::dir_size_bytes(path);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(path.to_path_buf(), (Instant::now(), size));
+    }
+    size
 }
 
 fn link_gemini_and_mcp(profile_path: &Path) -> Result<()> {

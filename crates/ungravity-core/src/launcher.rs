@@ -108,6 +108,7 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
         fs::create_dir_all(&tmp_dir)?;
 
         let mut cmd = if bin.is_file() {
+            use std::os::unix::process::CommandExt;
             let mut c = Command::new(&bin);
             c.env("HOME", &profile_path)
                 .env("TMPDIR", &tmp_dir)
@@ -115,7 +116,8 @@ pub fn launch_ide(profile_name: &str, extra_args: &[String]) -> Result<()> {
                 .arg("--new-window")
                 .arg(format!("--user-data-dir={}", data_dir.display()))
                 .arg(format!("--extensions-dir={}", ext_dir.display()))
-                .args(extra_args);
+                .args(extra_args)
+                .process_group(0);
             c
         } else {
             let mut c = Command::new("open");
