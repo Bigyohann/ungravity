@@ -15,8 +15,11 @@ fn map_err(err: ungravity_core::UngravityError) -> String {
 }
 
 #[tauri::command]
-pub fn list_profiles() -> Result<Vec<ProfileInfo>, String> {
-    profile::list_profiles().map_err(map_err)
+pub async fn list_profiles() -> Result<Vec<ProfileInfo>, String> {
+    tauri::async_runtime::spawn_blocking(profile::list_profiles)
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(map_err)
 }
 
 #[derive(Debug, Deserialize)]

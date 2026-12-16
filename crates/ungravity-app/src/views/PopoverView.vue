@@ -13,6 +13,7 @@ import { useUngravity } from "../composables/useUngravity";
 
 const {
   profiles,
+  loading,
   error,
   refreshProfiles,
   createProfile,
@@ -161,7 +162,14 @@ onUnmounted(() => {
     <!-- Profile List -->
     <div class="flex-1 overflow-y-auto p-2 space-y-1">
       <div
-        v-if="filtered.length === 0"
+        v-if="loading && profiles.length === 0"
+        class="flex flex-col items-center justify-center h-40 text-center text-xs text-zinc-500"
+      >
+        <p>Loading profiles...</p>
+      </div>
+
+      <div
+        v-else-if="filtered.length === 0"
         class="flex flex-col items-center justify-center h-40 text-center text-xs text-zinc-500"
       >
         <p>No profiles found.</p>

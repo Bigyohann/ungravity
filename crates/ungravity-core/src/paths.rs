@@ -20,8 +20,18 @@ pub fn ungravity_home() -> PathBuf {
 }
 
 /// Returns the user's real home directory.
+/// If `HOME` was overridden to a profile directory (`.../AntigravityProfiles/<profile>`),
+/// resolves back to the real home directory so Ungravity never nests inside a profile.
 pub fn home_dir() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
+    let raw = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+    if let Some(parent) = raw.parent() {
+        if parent.file_name().and_then(|n| n.to_str()) == Some("AntigravityProfiles") {
+            if let Some(real_home) = parent.parent() {
+                return real_home.to_path_buf();
+            }
+        }
+    }
+    raw
 }
 
 pub fn profile_dir(name: &str) -> PathBuf {
